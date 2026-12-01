@@ -1,14 +1,19 @@
 # core/runtime_config.py
 """
-Carga perezosa de la configuración runtime desde `config.ini`.
+Carga perezosa de la configuración runtime.
+
+Fuentes:
+  · `config.toml` → InfluxDB, Grafana, Telegram, Email, `monitor.enabled`,
+    mantenimiento, `_meta`.
+  · Tabla `monitor_poller_config` (modelo `monitoreo.PollerConfig`) →
+    los 5 intervalos de polling (snmp, health, icmp, radio, ap_clients).
 
 Se mantiene la API pública original (`get_system_config()`,
-`get_influx_config()`, etc.) para no romper llamadores. Internamente
-todo se lee del .ini vía `core.config_ini` y Dynaconf.
+`get_influx_config()`, etc.) para no romper llamadores.
 
 `get_system_config()` devuelve un objeto con atributos compatibles
 con los templates existentes (`cfg.influx_url`, `cfg.monitor_enabled`,
-`cfg.updated_at`, etc.).
+`cfg.snmp_poll_interval`, `cfg.updated_at`, etc.).
 """
 import logging
 from types import SimpleNamespace
@@ -187,7 +192,16 @@ def _get_poller_config_safe() -> dict:
 # ACCESOS RÁPIDOS
 # ============================================================
 def get_grafana_url() -> str:
-    return get_system_config().grafana_url
+    """
+    Devuelve la URL de Grafana leída directamente de `config.toml`.
+
+    Lee SOLO la sección `[grafana]` para evitar disparar la query a
+    `PollerConfig` (que ahora forma parte de `get_system_config()`).
+    Esta función es llamada por el context processor `comfutech_context`
+    en CADA request, así que debe ser lo más barata posible.
+    """
+    grafana = config_ini.get_section("grafana")
+    return _as_str(grafana.get("url"), "http://localhost:3000")
 
 
 def get_influx_config() -> Dict:

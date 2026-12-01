@@ -1,0 +1,335 @@
+/* ============================================================
+   Configurador — Estilos
+   Basado en el design system de Comfutech Monitor
+   (combinación de style.css + system_settings.html + panel.html)
+   ============================================================ */
+
+/* ---------- Variables (light) ---------- */
+:root,
+[data-bs-theme="light"] {
+    --cf-primary: #0d6efd;
+    --cf-primary-dark: #0a58ca;
+    --cf-primary-light: #e7f1ff;
+    --cf-body-bg: #e6ebf2;
+    --cf-card-bg: #ffffff;
+    --cf-card-border: #c8d0db;
+    --cf-input-bg: #ffffff;
+    --cf-input-border: #aeb9c7;
+    --cf-text: #1a2028;
+    --cf-text-muted: #4a5563;
+    --cf-border: #c8d0db;
+    --cf-border-light: #dde3ea;
+    --cf-hover-bg: #eef2f7;
+    --cf-radius: 8px;
+    --cf-radius-sm: 5px;
+    --cf-radius-lg: 12px;
+    --cf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+    --cf-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    --cf-shadow-md: 0 3px 10px rgba(0, 0, 0, 0.10);
+
+    /* Bootstrap overrides */
+    --bs-body-bg: #e6ebf2;
+    --bs-body-color: #1a2028;
+    --bs-secondary-bg: #ffffff;
+    --bs-tertiary-bg: #eef2f7;
+    --bs-border-color: #c8d0db;
+}
+
+/* ---------- Variables (dark) ---------- */
+[data-bs-theme="dark"] {
+    --cf-primary: #4d9bff;
+    --cf-primary-dark: #3b82f6;
+    --cf-primary-light: #1c2d4a;
+    --cf-body-bg: #0a0e14;
+    --cf-card-bg: #141922;
+    --cf-card-border: #2a3341;
+    --cf-input-bg: #0a0e14;
+    --cf-input-border: #3a4555;
+    --cf-text: #e8eef5;
+    --cf-text-muted: #a8b2c0;
+    --cf-border: #2a3341;
+    --cf-border-light: #1e252e;
+    --cf-hover-bg: #1e252e;
+    --cf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --cf-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    --cf-shadow-md: 0 3px 10px rgba(0, 0, 0, 0.6);
+
+    --bs-body-bg: #0a0e14;
+    --bs-body-color: #e8eef5;
+    --bs-secondary-bg: #141922;
+    --bs-tertiary-bg: #1e252e;
+    --bs-border-color: #2a3341;
+    --bs-emphasis-color: #ffffff;
+    --bs-secondary-color: #a8b2c0;
+    --bs-heading-color: #e8eef5;
+    --bs-link-color: #4d9bff;
+    color-scheme: dark;
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+
+body {
+    background-color: var(--cf-body-bg);
+    color: var(--cf-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "Helvetica Neue", Arial, sans-serif;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+code {
+    background-color: var(--cf-hover-bg);
+    padding: 0.1em 0.35em;
+    border-radius: var(--cf-radius-sm);
+    color: var(--cf-text);
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    font-size: 0.85em;
+}
+
+/* ---------- Header ---------- */
+.cf-header {
+    background-color: var(--cf-card-bg);
+    border-bottom: 1px solid var(--cf-border);
+    padding: 0.75rem 1.5rem;
+    flex-shrink: 0;
+}
+.cf-header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+.cf-header-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.cf-header-brand > i {
+    font-size: 1.75rem;
+    color: var(--cf-primary);
+}
+.cf-header-brand h1 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0;
+    color: var(--cf-text);
+}
+.cf-header-brand p {
+    margin: 0;
+    color: var(--cf-text-muted);
+    font-size: 0.8rem;
+}
+.cf-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.path-indicator {
+    font-size: 0.8rem;
+    color: var(--cf-text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 500px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- Main ---------- */
+.cf-main {
+    flex: 1;
+    padding: 1.5rem;
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+    overflow-y: auto;
+}
+
+/* ---------- Banner ---------- */
+.settings-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--cf-card-bg);
+    border: 1px solid var(--cf-border);
+    border-left: 4px solid var(--cf-primary);
+    border-radius: var(--cf-radius);
+    margin-bottom: 20px;
+    font-size: 0.85rem;
+}
+.settings-banner > i {
+    font-size: 1.3rem;
+    color: var(--cf-primary);
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+.settings-banner-content { flex: 1; min-width: 0; }
+.settings-banner-content strong { display: block; margin-bottom: 2px; }
+.settings-banner-content small {
+    color: var(--cf-text-muted);
+    display: block;
+    line-height: 1.5;
+}
+
+/* ---------- Cards ---------- */
+.settings-card {
+    background: var(--cf-card-bg);
+    border: 1px solid var(--cf-border);
+    border-radius: var(--cf-radius);
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--cf-shadow-sm);
+}
+.settings-card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--cf-border);
+    background: var(--cf-hover-bg);
+}
+.settings-card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--cf-radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+}
+.settings-card-heading { flex: 1; min-width: 0; }
+.settings-card-heading h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 2px 0;
+    color: var(--cf-text);
+}
+.settings-card-heading p {
+    font-size: 0.8rem;
+    color: var(--cf-text-muted);
+    margin: 0;
+}
+.settings-card-body {
+    padding: 20px 22px;
+}
+.settings-card-footer {
+    padding: 14px 22px;
+    border-top: 1px solid var(--cf-border);
+    background: var(--cf-hover-bg);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* ---------- DB subsections ---------- */
+.subsection-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--cf-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin: 0 0 0.75rem 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed var(--cf-border);
+}
+.db-subsection { margin-bottom: 1rem; }
+.db-subsection:last-child { margin-bottom: 0; }
+
+/* ---------- Forms ---------- */
+.form-label {
+    font-weight: 500;
+    font-size: 0.82rem;
+    margin-bottom: 0.25rem;
+    color: var(--cf-text);
+}
+.form-control, .form-select {
+    border: 1px solid var(--cf-input-border);
+    border-radius: var(--cf-radius-sm);
+    padding: 0.4rem 0.6rem;
+    font-size: 0.85rem;
+    background-color: var(--cf-input-bg);
+    color: var(--cf-text);
+}
+.form-control:focus, .form-select:focus {
+    background-color: var(--cf-input-bg);
+    color: var(--cf-text);
+    border-color: var(--cf-primary);
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.18);
+}
+.form-control:disabled, .form-select:disabled {
+    background-color: var(--cf-hover-bg);
+    color: var(--cf-text-muted);
+}
+.form-control::placeholder { color: var(--cf-text-muted); opacity: 0.7; }
+.form-text {
+    font-size: 0.75rem;
+    color: var(--cf-text-muted);
+    margin-top: 0.25rem;
+    line-height: 1.4;
+}
+.form-check-input { cursor: pointer; }
+.form-check-label { cursor: pointer; font-size: 0.85rem; }
+
+.font-monospace {
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+}
+
+/* ---------- Save bar ---------- */
+.settings-save-bar {
+    position: sticky;
+    bottom: 0;
+    padding: 14px 1.5rem;
+    background: var(--cf-card-bg);
+    border-top: 1px solid var(--cf-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
+    flex-shrink: 0;
+    z-index: 100;
+}
+.settings-save-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: var(--cf-text-muted);
+}
+.settings-save-actions { display: flex; gap: 8px; }
+
+/* ---------- Toasts ---------- */
+.toast-container { pointer-events: none; }
+.toast { pointer-events: auto; }
+
+/* ---------- Bootstrap overrides puntuales ---------- */
+.alert {
+    border-radius: var(--cf-radius-sm);
+    font-size: 0.84rem;
+}
+.card { background-color: var(--cf-card-bg); }
+.btn { font-size: 0.85rem; }
+.input-group .form-control { border-right: none; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 767.98px) {
+    .cf-header { padding: 0.5rem 1rem; }
+    .cf-header-content { flex-direction: column; align-items: stretch; }
+    .cf-main { padding: 1rem; }
+    .settings-card-body { padding: 16px; }
+    .settings-save-bar { padding: 10px 1rem; flex-direction: column; }
+    .settings-save-actions { width: 100%; }
+    .settings-save-actions .btn { flex: 1; }
+    .path-indicator { display: none; }
+}

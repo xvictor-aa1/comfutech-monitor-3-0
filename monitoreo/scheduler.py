@@ -6,12 +6,16 @@ Jobs:
   - traffic: SNMP Tráfico (intervalo configurable)
   - health:  Core Health (intervalo configurable)
   - icmp:    ICMP/TCP (intervalo configurable)
-  - radio:   Radiofrecuencia (mismo intervalo que health)
-  - ap_clients: Clientes AP (mismo intervalo que health)
+  - radio:   Radiofrecuencia (intervalo configurable)
+  - ap_clients: Clientes AP (intervalo configurable)
   - heartbeat: actualiza el estado y recarga la config
   - backup: backup automático diario
   - backup_startup: backup al iniciar (con anti-spam)
   - periodic_discovery: discovery semanal de interfaces + AP
+
+Los intervalos de los 5 pollers se leen de la tabla
+`monitor_poller_config` (modelo `monitoreo.PollerConfig`), no de
+`config.toml`. `monitor.enabled` sigue viviendo en `config.toml`.
 
 Todos los jobs llaman `close_old_connections()` al inicio y en el
 `finally`, para liberar conexiones DB (compatible con Transaction
@@ -445,7 +449,22 @@ def _job_periodic_discovery():
 # AUTO-RELOAD DE CONFIG
 # ============================================================
 def _check_config_changes():
-    """Detecta cambios en config.toml y los aplica al scheduler."""
+    """
+    Detecta cambios en la configuración del monitor y los aplica al
+    scheduler.
+
+    Fuentes de configuración:
+      · `monitor.enabled` → `config.toml`.
+      · Los 5 intervalos de polling → tabla `monitor_poller_config`
+        (modelo `monitoreo.PollerConfig`).
+
+    `get_monitor_config()` combina ambas fuentes, así que esta función
+    no necesita saber de dónde viene cada valor. Solo compara el
+    snapshot con el estado actual y aplica los cambios detectados.
+
+    Cada intervalo se maneja de forma independiente: cambiar
+    `radio_poll_interval` NO afecta a `health` ni a `ap_clients`.
+    """
     global _config_snapshot
 
     current = get_monitor_config()
@@ -468,7 +487,11 @@ def _check_config_changes():
             log.info("Monitor reactivado.")
             _resume_all_jobs()
 
-    # Intervalos: traffic / health / icmp / radio / ap_clients.
+    # ------------------------------------------------------------------
+    # Intervalos: cada poller se actualiza de forma independiente.
+    # (Antes health/radio/ap_clients compartían health_poll_interval;
+    # ahora cada uno tiene su propio valor en PollerConfig).
+    # ------------------------------------------------------------------
     if current["snmp_poll_interval"] != _config_snapshot["snmp_poll_interval"]:
         try:
             _scheduler.modify_job("traffic", seconds=current["snmp_poll_interval"])
@@ -477,13 +500,11 @@ def _check_config_changes():
             log.error("No se pudo modificar 'traffic': %s", e)
 
     if current["health_poll_interval"] != _config_snapshot["health_poll_interval"]:
-        # health, radio y ap_clients comparten intervalo.
-        for job_id in ("health", "radio", "ap_clients"):
-            try:
-                _scheduler.modify_job(job_id, seconds=current["health_poll_interval"])
-                log.info("Job '%s' → %ds.", job_id, current["health_poll_interval"])
-            except Exception as e:
-                log.error("No se pudo modificar '%s': %s", job_id, e)
+        try:
+            _scheduler.modify_job("health", seconds=current["health_poll_interval"])
+            log.info("Job 'health' → %ds.", current["health_poll_interval"])
+        except Exception as e:
+            log.error("No se pudo modificar 'health': %s", e)
 
     if current["icmp_poll_interval"] != _config_snapshot["icmp_poll_interval"]:
         try:
@@ -491,6 +512,25 @@ def _check_config_changes():
             log.info("Job 'icmp' → %ds.", current["icmp_poll_interval"])
         except Exception as e:
             log.error("No se pudo modificar 'icmp': %s", e)
+
+    if current["radio_poll_interval"] != _config_snapshot["radio_poll_interval"]:
+        try:
+            _scheduler.modify_job("radio", seconds=current["radio_poll_interval"])
+            log.info("Job 'radio' → %ds.", current["radio_poll_interval"])
+        except Exception as e:
+            log.error("No se pudo modificar 'radio': %s", e)
+
+    if current["ap_clients_poll_interval"] != _config_snapshot["ap_clients_poll_interval"]:
+        try:
+            _scheduler.modify_job(
+                "ap_clients", seconds=current["ap_clients_poll_interval"]
+            )
+            log.info(
+                "Job 'ap_clients' → %ds.",
+                current["ap_clients_poll_interval"],
+            )
+        except Exception as e:
+            log.error("No se pudo modificar 'ap_clients': %s", e)
 
     # Recargar configuración de mantenimiento.
     global _maintenance_snapshot
@@ -572,12 +612,12 @@ def start_scheduler():
     )
     _scheduler.add_job(
         _job_radio, "interval",
-        seconds=cfg["health_poll_interval"],
+        seconds=cfg["radio_poll_interval"],
         id="radio", name="RF Radio Poller",
     )
     _scheduler.add_job(
         _job_ap_clients, "interval",
-        seconds=cfg["health_poll_interval"],
+        seconds=cfg["ap_clients_poll_interval"],
         id="ap_clients", name="AP Clients Poller",
     )
     _scheduler.add_job(
@@ -652,10 +692,10 @@ def start_scheduler():
 
     log.info(
         "Scheduler iniciado: traffic=%ds, health=%ds, icmp=%ds, "
-        "radio=%ds, enabled=%s.",
+        "radio=%ds, ap_clients=%ds, enabled=%s.",
         cfg["snmp_poll_interval"], cfg["health_poll_interval"],
-        cfg["icmp_poll_interval"], cfg["health_poll_interval"],
-        cfg["enabled"],
+        cfg["icmp_poll_interval"], cfg["radio_poll_interval"],
+        cfg["ap_clients_poll_interval"], cfg["enabled"],
     )
     return _scheduler
 

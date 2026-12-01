@@ -226,7 +226,7 @@
                         <strong>Radiofrecuencia</strong>
                     </td>
                     <td class="text-center">
-                        <span class="badge bg-info text-dark">{{ health_interval }} s</span>
+                        <span class="badge bg-info text-dark">{{ radio_interval }} s</span>
                     </td>
                     <td class="text-center small">
                         {% if status and status.last_radio_run %}
@@ -241,7 +241,7 @@
                     <td class="text-center small">
                         <span class="next-run"
                               data-last="{% if status and status.last_radio_run %}{{ status.last_radio_run|date:'U' }}{% endif %}"
-                              data-interval="{{ health_interval }}">—</span>
+                              data-interval="{{ radio_interval }}">—</span>
                     </td>
                     <td class="text-muted small">
                         Frecuencia, señal, CCQ y tasas TX/RX de radioenlaces
@@ -255,7 +255,7 @@
                         <strong>Clientes AP</strong>
                     </td>
                     <td class="text-center">
-                        <span class="badge bg-primary">{{ health_interval }} s</span>
+                        <span class="badge bg-primary">{{ ap_clients_interval }} s</span>
                     </td>
                     <td class="text-center small">
                         {% if status and status.last_ap_clients_run %}
@@ -270,7 +270,7 @@
                     <td class="text-center small">
                         <span class="next-run"
                               data-last="{% if status and status.last_ap_clients_run %}{{ status.last_ap_clients_run|date:'U' }}{% endif %}"
-                              data-interval="{{ health_interval }}">—</span>
+                              data-interval="{{ ap_clients_interval }}">—</span>
                     </td>
                     <td class="text-muted small">
                         Clientes conectados a APs (signal, CCQ, tasas)
@@ -285,7 +285,6 @@
         Los intervalos se aplican automáticamente en menos de
         <strong>60 segundos</strong> tras guardarlos en
         <a href="{% url 'core:system_settings' %}">Configuración</a>.
-        El poller de radio usa el mismo intervalo que Core Health.
     </div>
 </div>
 
@@ -347,8 +346,8 @@
             <div class="col-md-4">
                 <strong><i class="bi bi-arrow-repeat"></i> Auto-reload</strong>
                 <p class="text-muted mb-0 mt-1">
-                    Cada 60s el monitor comprueba si la configuración
-                    cambió. Los nuevos intervalos se aplican sin
+                    Cada 60s el monitor comprueba si los intervalos
+                    cambiaron. Los nuevos intervalos se aplican sin
                     reiniciar el servicio.
                 </p>
             </div>
@@ -405,14 +404,14 @@ registerHelpContent({
             `
         },
         {
-            heading: "Los 4 pollers",
-            body: `El monitor ejecuta 4 pollers independientes:`,
+            heading: "Los 5 pollers",
+            body: `El monitor ejecuta 5 pollers independientes:`,
             list: [
-                "<i class='bi bi-graph-up text-primary'></i> <strong>SNMP Tráfico:</strong> lee contadores de tráfico por interfaz (default: 60s).",
-                "<i class='bi bi-heart-pulse text-success'></i> <strong>Core Health:</strong> CPU, memoria, temperatura (default: 120s).",
-                "<i class='bi bi-activity text-warning'></i> <strong>ICMP / TCP:</strong> latencia, pérdida, puertos (default: 120s).",
-                "<i class='bi bi-broadcast-pin text-info'></i> <strong>Radiofrecuencia:</strong> señal, CCQ, tasas de radioenlaces (default: 120s, mismo que health).",
-                "<i class='bi bi-people-fill text-primary'></i> <strong>Clientes AP:</strong> clientes conectados a APs (default: 120s, mismo que health)."
+                "<i class='bi bi-graph-up text-primary'></i> <strong>SNMP Tráfico:</strong> lee contadores de tráfico por interfaz.",
+                "<i class='bi bi-heart-pulse text-success'></i> <strong>Core Health:</strong> CPU, memoria, temperatura.",
+                "<i class='bi bi-activity text-warning'></i> <strong>ICMP / TCP:</strong> latencia, pérdida, puertos.",
+                "<i class='bi bi-broadcast-pin text-info'></i> <strong>Radiofrecuencia:</strong> señal, CCQ, tasas de radioenlaces.",
+                "<i class='bi bi-people-fill text-primary'></i> <strong>Clientes AP:</strong> clientes conectados a APs."
             ]
         },
         {
@@ -422,6 +421,10 @@ registerHelpContent({
                 <a href="/configuracion/">Configuración del sistema</a>
                 y se aplican automáticamente en menos de <strong>60
                 segundos</strong> (el heartbeat detecta cambios).
+                <br><br>
+                Los intervalos se guardan en la tabla
+                <code>monitor_poller_config</code> de la base de datos
+                (no en <code>config.toml</code>).
                 <br><br>
                 <strong>Recomendaciones:</strong>
                 <br>

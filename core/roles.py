@@ -115,3 +115,55 @@ def assignable_roles(actor):
         return [ROLE_USER]
 
     return []
+
+
+def ensure_roles_exist() -> dict:
+    """
+    Asegura que los grupos de roles del sistema existan en la BD.
+
+    Crea (si no existen) los grupos ``Administrador`` y ``Usuario``.
+    El rol ``superadmin`` NO usa grupo: se implementa con
+    ``is_superuser=True`` en el modelo ``User`` de Django.
+
+    **Idempotente:** usa ``get_or_create``, por lo que llamarla varias
+    veces no duplica grupos ni falla si ya existen. Se invoca desde:
+
+      1. ``core/views_auth.py::superadmin_setup`` — **al cargar** la
+         página de setup inicial. Esto automatiza el setup desde cero:
+         el usuario solo necesita ``migrate`` + configurar ``system.toml``
+         + crear el superadmin desde la UI. No requiere ejecutar
+         ``python manage.py setup_roles`` manualmente.
+
+      2. ``core/management/commands/setup_roles.py`` — como comando
+         manual alternativo (útil para reinstalar, reparar o provisionar
+         sin pasar por la vista de setup).
+
+    Si la BD no está disponible o falla la creación, se loguea el error
+    y se devuelven listas vacías. La vista de setup **continuará
+    igualmente** (el superadmin se puede crear sin los grupos; solo
+    faltarían los roles Administrador/Usuario hasta que se ejecute
+    ``setup_roles`` manualmente).
+
+    Returns:
+        dict con dos claves:
+          · ``created``  — lista de nombres de grupos que se crearon.
+          · ``existing`` — lista de nombres de grupos que ya existían.
+    """
+    import logging
+    log = logging.getLogger(__name__)
+
+    created = []
+    existing = []
+    try:
+        for name in (GROUP_ADMIN, GROUP_USER):
+            group, was_created = Group.objects.get_or_create(name=name)
+            if was_created:
+                created.append(name)
+                log.info("Grupo de rol '%s' creado automáticamente.", name)
+            else:
+                existing.append(name)
+    except Exception as e:
+        log.error(
+            "Error asegurando la existencia de los grupos de roles: %s", e,
+        )
+    return {"created": created, "existing": existing}

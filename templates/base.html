@@ -649,8 +649,9 @@
             <i class="bi bi-question-circle"></i>
         </button>
     </div>
-
+    
     <main class="container-fluid py-4" id="main-content">
+    {% if user.is_authenticated %}
         {% auto_breadcrumb %}
 
         {% if messages %}
@@ -663,6 +664,7 @@
                 </div>
             {% endfor %}
         {% endif %}
+    {% endif %}
 
         {% block content %}{% endblock %}
     </main>

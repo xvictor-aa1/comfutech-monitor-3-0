@@ -2,9 +2,16 @@
 """
 Panel de configuración del sistema (solo superadmin).
 
-La configuración se guarda en `config.ini` (no en BD). Los cambios
-se aplican en el próximo ciclo del monitor (≤60s) vía
-`config_ini.reload_if_changed()`.
+La configuración se compone de dos fuentes:
+  · `config.toml` → InfluxDB, Grafana, Telegram, SMTP, backups,
+    y el toggle `monitor.enabled`.
+  · Tabla `monitor_poller_config` (modelo `PollerConfig`) → los 5
+    intervalos de polling del monitor.
+
+Los cambios en `config.toml` se aplican en el próximo ciclo del
+monitor (≤60s) vía `config_ini.reload_if_changed()`. Los cambios en
+`PollerConfig` se aplican en el próximo heartbeat (≤60s) vía la
+detección automática del scheduler.
 
 Diseño:
   - Un único formulario con TABS visuales.
@@ -48,6 +55,56 @@ def _clamp(value: int, min_v: int, max_v: int) -> int:
     return max(min_v, min(max_v, value))
 
 
+def _cleanup_obsolete_monitor_keys() -> None:
+    """
+    Elimina de `config.toml` los keys de intervalos de polling dentro
+    de `[monitor]`, que ya no se usan (viven en `PollerConfig`).
+
+    Es una limpieza best-effort: si algo falla (permisos, archivo
+    corrupto, etc.), solo se loguea a DEBUG. El sistema ignora esas
+    claves correctamente aunque permanezcan en el archivo.
+
+    Solo elimina las 5 claves conocidas; cualquier otra clave de
+    `[monitor]` (ej. `enabled`) se conserva intacta.
+    """
+    obsolete_keys = (
+        "snmp_poll_interval",
+        "health_poll_interval",
+        "icmp_poll_interval",
+        "radio_poll_interval",
+        "ap_clients_poll_interval",
+    )
+    try:
+        from pathlib import Path
+        import tomlkit
+
+        config_path = Path(config_ini.CONFIG_PATH)
+        if not config_path.exists():
+            return
+
+        with config_path.open("r", encoding="utf-8") as f:
+            doc = tomlkit.parse(f.read())
+
+        if "monitor" not in doc:
+            return
+
+        changed = False
+        for key in obsolete_keys:
+            if key in doc["monitor"]:
+                del doc["monitor"][key]
+                changed = True
+
+        if changed:
+            with config_path.open("w", encoding="utf-8") as f:
+                f.write(tomlkit.dumps(doc))
+            log.debug(
+                "Limpieza de keys obsoletos en [monitor] de config.toml "
+                "completada."
+            )
+    except Exception as e:
+        log.debug("Limpieza de keys obsoletos en [monitor] falló: %s", e)
+
+
 # ============================================================
 # GUARDAR — VISTA PRINCIPAL
 # ============================================================
@@ -57,10 +114,12 @@ def system_settings(request):
     Panel de configuración del sistema.
 
     GET:
-      - Renderiza el formulario con los valores actuales del .ini.
+      - Renderiza el formulario con los valores actuales.
 
     POST:
-      - Guarda todas las secciones de una sola vez en config.ini.
+      - Guarda InfluxDB, Telegram, Email, Grafana y `monitor.enabled`
+        en `config.toml`.
+      - Guarda los 5 intervalos de polling en `PollerConfig` (BD).
     """
     if request.method == "POST":
         # ============================================================
@@ -155,7 +214,7 @@ def system_settings(request):
             email_updates["host_password"] = new_email_password
 
         # ============================================================
-        # ESCRIBIR EN CONFIG.INI
+        # ESCRIBIR EN CONFIG.TOML
         # ============================================================
         try:
             config_ini.write_sections(
@@ -169,13 +228,17 @@ def system_settings(request):
                 updated_by=request.user.username,
             )
         except Exception as e:
-            log.exception("Error guardando config.ini")
+            log.exception("Error guardando config.toml")
             messages.error(
                 request,
                 f"No se pudo guardar la configuración: {e}. "
-                "Verifica los permisos del archivo config.ini.",
+                "Verifica los permisos del archivo config.toml.",
             )
             return redirect("core:system_settings")
+
+        # Limpieza opcional: eliminar los keys de intervalos que ya no
+        # se usan en [monitor] (ahora viven en PollerConfig).
+        _cleanup_obsolete_monitor_keys()
 
         # Reaplicar email en el settings runtime
         try:

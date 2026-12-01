@@ -97,9 +97,44 @@ def superadmin_setup(request):
 
     Solo es accesible si NO existe ningún superusuario activo.
     Al crear el superadmin, se marca su email como verificado.
+
+    **Automatización del setup (v3.4+):** antes de mostrar el
+    formulario, se asegura que los grupos de roles (``Administrador``
+    y ``Usuario``) existan en la BD. Esto elimina la dependencia de
+    ejecutar ``python manage.py setup_roles`` manualmente durante
+    instalaciones desde cero. Si los grupos ya existen, la operación
+    es un no-op (idempotente). El comando ``setup_roles`` sigue
+    disponible como alternativa manual.
     """
     if superuser_exists():
         return redirect("login")
+
+    # ------------------------------------------------------------
+    # Asegurar que los grupos de roles existan ANTES de continuar.
+    # Esto automatiza el setup desde cero: el usuario solo necesita
+    # `migrate` + configurar `system.toml` + crear el superadmin
+    # desde esta vista. No requiere `python manage.py setup_roles`.
+    #
+    # La operación es idempotente (`get_or_create`), así que si los
+    # grupos ya existen no hace nada. Si falla (BD no disponible,
+    # permisos, etc.), se loguea un warning y la vista continúa: el
+    # superadmin se puede crear sin los grupos, solo faltarían los
+    # roles Administrador/Usuario hasta que se ejecute `setup_roles`
+    # manualmente.
+    # ------------------------------------------------------------
+    try:
+        from core.roles import ensure_roles_exist
+        result = ensure_roles_exist()
+        if result["created"]:
+            log.info(
+                "Grupos de roles creados automáticamente en setup: %s",
+                ", ".join(result["created"]),
+            )
+    except Exception as e:
+        log.warning(
+            "No se pudieron asegurar los grupos de roles: %s. "
+            "Ejecuta 'python manage.py setup_roles' manualmente.", e,
+        )
 
     if request.method == "POST":
         data, errors = _validate_setup_data(request)

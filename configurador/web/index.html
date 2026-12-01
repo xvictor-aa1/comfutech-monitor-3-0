@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurador — Comfutech Monitor</title>
+
+    <!-- Aplicar tema ANTES de renderizar (evita flash) -->
+    <script>
+        (function() {
+            try {
+                const stored = localStorage.getItem('cf-theme') || 'auto';
+                let theme = stored;
+                if (theme === 'auto') {
+                    theme = window.matchMedia('(prefers-color-scheme: dark)').matches
+                        ? 'dark' : 'light';
+                }
+                document.documentElement.setAttribute('data-bs-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-bs-theme', 'light');
+            }
+        })();
+    </script>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <style>/* __INLINE_CSS__ */</style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- HEADER                                                       -->
+<!-- ============================================================ -->
+<header class="cf-header">
+    <div class="cf-header-content">
+        <div class="cf-header-brand">
+            <i class="bi bi-gear-fill"></i>
+            <div>
+                <h1>Configurador — Comfutech Monitor</h1>
+                <p>Configuración de <code>system.toml</code> (bootstrap de Django)</p>
+            </div>
+        </div>
+        <div class="cf-header-actions">
+            <span id="path-indicator" class="path-indicator">—</span>
+            <button id="theme-toggle" type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Cambiar tema">
+                <i class="bi bi-circle-half"></i>
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- ============================================================ -->
+<!-- MAIN                                                         -->
+<!-- ============================================================ -->
+<main class="cf-main">
+
+    <!-- Banner -->
+    <div class="settings-banner">
+        <i class="bi bi-shield-lock-fill"></i>
+        <div class="settings-banner-content">
+            <strong>Configuración de bootstrap de Django</strong>
+            <small>
+                Este archivo se lee <strong>una sola vez al arrancar Django</strong>.
+                Cualquier cambio aquí requiere reiniciar el servicio.
+                A diferencia de <code>config.toml</code> (runtime), este archivo
+                contiene credenciales críticas (<code>secret_key</code>, password de BD)
+                y se guarda con permisos <code>0600</code> automáticamente.
+            </small>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading-state" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-3 text-muted small">Cargando configuración...</p>
+    </div>
+
+    <!-- Form (oculto hasta terminar la carga) -->
+    <form id="config-form" style="display: none;" autocomplete="off">
+
+        <!-- ============================================================ -->
+        <!-- CARD: DJANGO                                                 -->
+        <!-- ============================================================ -->
+        <section class="settings-card" data-section="django">
+            <div class="settings-card-header">
+                <div class="settings-card-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-file-code-fill"></i>
+                </div>
+                <div class="settings-card-heading">
+                    <h2>Django</h2>
+                    <p>Configuración básica del framework (SECRET_KEY, DEBUG, hosts, logging).</p>
+                </div>
+            </div>
+            <div class="settings-card-body">
+                <div class="row g-3">
+
+                    <div class="col-12">
+                        <label class="form-label" for="secret_key">
+                            Secret Key <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <input type="text" id="secret_key" name="django.secret_key"
+                                   class="form-control font-monospace" required
+                                   placeholder="Pulsa 'Generar' para crear una">
+                            <button type="button" class="btn btn-outline-primary"
+                                    onclick="generateSecretKey()">
+                                <i class="bi bi-arrow-repeat"></i> Generar
+                            </button>
+                        </div>
+                        <div class="form-text">
+                            Clave secreta de Django para firmar sesiones, CSRF, etc.
+                            <strong>Nunca la compartas ni la subas a git.</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Modo Debug</label>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox"
+                                   id="django_debug" name="django.debug">
+                            <label class="form-check-label" for="django_debug">
+                                Activar modo debug
+                            </label>
+                        </div>
+                        <div class="form-text text-danger-emphasis">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            NUNCA activar en producción. Expone trazas e información sensible.
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label" for="log_level">Nivel de log</label>
+                        <select id="log_level" name="django.log_level" class="form-select">
+                            <option value="DEBUG">DEBUG</option>
+                            <option value="INFO">INFO</option>
+                            <option value="WARNING">WARNING</option>
+                            <option value="ERROR">ERROR</option>
+                            <option value="CRITICAL">CRITICAL</option>
+                        </select>
+                        <div class="form-text">Recomendado: <code>INFO</code> en producción.</div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label" for="allowed_hosts">Allowed Hosts</label>
+                        <input type="text" id="allowed_hosts" name="django.allowed_hosts"
+                               class="form-control"
+                               placeholder="localhost,127.0.0.1,midominio.com">
+                        <div class="form-text">
+                            Hosts/IPs permitidos por Django, separados por coma.
+                            Usa <code>*</code> solo en desarrollo (inseguro).
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- CARD: BASE DE DATOS                                          -->
+        <!-- ============================================================ -->
+        <section class="settings-card" data-section="database">
+            <div class="settings-card-header">
+                <div class="settings-card-icon bg-danger-subtle text-danger">
+                    <i class="bi bi-database-fill"></i>
+                </div>
+                <div class="settings-card-heading">
+                    <h2>Base de datos</h2>
+                    <p>Selecciona el motor y configura sus credenciales de conexión.</p>
+                </div>
+            </div>
+            <div class="settings-card-body">
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label" for="db_engine">Motor</label>
+                        <select id="db_engine" name="database.engine" class="form-select">
+                            <option value="mysql">MySQL</option>
+                            <option value="postgres">PostgreSQL / Supabase</option>
+                            <option value="sqlite">SQLite</option>
+                        </select>
+                        <div class="form-text">
+                            Solo se usa la sub-sección del motor elegido.
+                            Las demás se ignoran.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MySQL -->
+                <div data-db-section="mysql" class="db-subsection">
+                    <h3 class="subsection-title">
+                        <i class="bi bi-database"></i> Configuración MySQL
+                    </h3>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Base de datos</label>
+                            <input type="text" name="database.mysql.name" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Usuario</label>
+                            <input type="text" name="database.mysql.user" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Contraseña</label>
+                            <div class="input-group">
+                                <input type="password" name="database.mysql.password" class="form-control">
+                                <button type="button" class="btn btn-outline-secondary"
+                                        onclick="togglePasswordVisibility(this)">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Host</label>
+                            <input type="text" name="database.mysql.host" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Puerto</label>
+                            <input type="number" name="database.mysql.port" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Charset</label>
+                            <input type="text" name="database.mysql.charset" class="form-control">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PostgreSQL -->
+                <div data-db-section="postgres" class="db-subsection">
+                    <h3 class="subsection-title">
+                        <i class="bi bi-database"></i> Configuración PostgreSQL / Supabase
+                    </h3>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Base de datos</label>
+                            <input type="text" name="database.postgres.name" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Usuario</label>
+                            <input type="text" name="database.postgres.user" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Contraseña</label>
+                            <div class="input-group">
+                                <input type="password" name="database.postgres.password" class="form-control">
+                                <button type="button" class="btn btn-outline-secondary"
+                                        onclick="togglePasswordVisibility(this)">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Host</label>
+                            <input type="text" name="database.postgres.host" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Puerto</label>
+                            <input type="number" name="database.postgres.port" class="form-control">
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">CONN_MAX_AGE (s)</label>
+                            <input type="number" name="database.postgres.conn_max_age" class="form-control">
+                            <div class="form-text">0 = cerrar tras cada request (necesario con Transaction Pooler).</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">SSL mode</label>
+                            <select name="database.postgres.sslmode" class="form-select">
+                                <option value="disable">disable</option>
+                                <option value="allow">allow</option>
+                                <option value="prefer">prefer</option>
+                                <option value="require">require (recomendado)</option>
+                                <option value="verify-ca">verify-ca</option>
+                                <option value="verify-full">verify-full</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Connect timeout (s)</label>
+                            <input type="number" name="database.postgres.connect_timeout" class="form-control">
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-3">
+                                <input class="form-check-input" type="checkbox"
+                                       id="pg_health_checks" name="database.postgres.conn_health_checks">
+                                <label class="form-check-label" for="pg_health_checks">
+                                    Connection health checks
+                                </label>
+                            </div>
+                            <div class="form-text">
+                                Revalida conexiones antes de usarlas. Recomendado: activado.
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-3">
+                                <input class="form-check-input" type="checkbox"
+                                       id="pg_disable_cursors" name="database.postgres.disable_server_side_cursors">
+                                <label class="form-check-label" for="pg_disable_cursors">
+                                    Disable server-side cursors
+                                </label>
+                            </div>
+                            <div class="form-text">
+                                Obligatorio con Transaction Pooler (Supabase :6543).
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SQLite -->
+                <div data-db-section="sqlite" class="db-subsection">
+                    <h3 class="subsection-title">
+                        <i class="bi bi-database"></i> Configuración SQLite
+                    </h3>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Archivo</label>
+                            <input type="text" name="database.sqlite.name" class="form-control"
+                                   placeholder="db.sqlite3">
+                            <div class="form-text">
+                                Ruta relativa al proyecto o absoluta.
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Timeout (s)</label>
+                            <input type="number" name="database.sqlite.timeout" class="form-control">
+                            <div class="form-text">Espera si la BD está bloqueada. Recomendado: 20.</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="settings-card-footer">
+                <button type="button" class="btn btn-outline-primary"
+                        onclick="testDbConnection()">
+                    <i class="bi bi-plug"></i> Probar conexión TCP
+                </button>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- CARD: SEGURIDAD                                              -->
+        <!-- ============================================================ -->
+        <section class="settings-card" data-section="security">
+            <div class="settings-card-header">
+                <div class="settings-card-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-shield-lock-fill"></i>
+                </div>
+                <div class="settings-card-heading">
+                    <h2>Seguridad de cookies y proxy</h2>
+                    <p>Configuración de cookies, CSRF y confianza en proxies inversos.</p>
+                </div>
+            </div>
+            <div class="settings-card-body">
+                <div class="alert alert-info small py-2 mb-3">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Importante:</strong> si activas <code>session_cookie_secure</code>
+                    o <code>csrf_cookie_secure</code> en <code>true</code>, el navegador
+                    se negará a enviar las cookies por HTTP. Asegúrate de servir el sitio
+                    por <strong>HTTPS</strong> antes de activarlos.
+                </div>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label">SameSite</label>
+                        <select name="security.session_cookie_samesite" class="form-select">
+                            <option value="Lax">Lax (recomendado)</option>
+                            <option value="Strict">Strict</option>
+                            <option value="None">None (requiere Secure=true)</option>
+                        </select>
+                        <div class="form-text">
+                            <strong>Lax:</strong> navegación normal.<br>
+                            <strong>Strict:</strong> más seguro, rompe fetch cross-site.<br>
+                            <strong>None:</strong> solo con Secure=true.
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Cookies seguras</label>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox"
+                                   id="session_cookie_secure" name="security.session_cookie_secure">
+                            <label class="form-check-label" for="session_cookie_secure">
+                                Session cookie Secure
+                            </label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox"
+                                   id="csrf_cookie_secure" name="security.csrf_cookie_secure">
+                            <label class="form-check-label" for="csrf_cookie_secure">
+                                CSRF cookie Secure
+                            </label>
+                        </div>
+                        <div class="form-text">Solo HTTPS. Recomendado en producción.</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Confiar en X-Forwarded-Host</label>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox"
+                                   id="use_x_forwarded_host" name="security.use_x_forwarded_host">
+                            <label class="form-check-label" for="use_x_forwarded_host">
+                                Usar X-Forwarded-Host
+                            </label>
+                        </div>
+                        <div class="form-text">Activar si hay un proxy inverso (Nginx, Cloudflare, Codespaces).</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Header HTTPS del proxy</label>
+                        <input type="text" name="security.secure_proxy_ssl_header_name"
+                               class="form-control mb-2" placeholder="HTTP_X_FORWARDED_PROTO">
+                        <input type="text" name="security.secure_proxy_ssl_header_value"
+                               class="form-control" placeholder="https">
+                        <div class="form-text">
+                            Header y valor que indican que la petición original era HTTPS.
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Orígenes CSRF de confianza</label>
+                        <textarea name="security.csrf_trusted_origins" rows="3"
+                                  class="form-control font-monospace"
+                                  placeholder="http://localhost:8000&#10;https://midominio.com"></textarea>
+                        <div class="form-text">
+                            Un origen por línea. Cada uno debe empezar por <code>http://</code> o <code>https://</code>.
+                            Si usas Codespaces, añade la URL pública del workspace.
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- CARD: EMAIL BACKEND                                          -->
+        <!-- ============================================================ -->
+        <section class="settings-card" data-section="email_backend">
+            <div class="settings-card-header">
+                <div class="settings-card-icon bg-success-subtle text-success">
+                    <i class="bi bi-envelope-at-fill"></i>
+                </div>
+                <div class="settings-card-heading">
+                    <h2>Email backend</h2>
+                    <p>Backend de Django para envío de correos (bootstrap).</p>
+                </div>
+            </div>
+            <div class="settings-card-body">
+                <div class="alert alert-light border small mb-3">
+                    <i class="bi bi-info-circle text-primary"></i>
+                    Este archivo solo define <strong>qué backend</strong> usa Django.
+                    Los datos concretos del servidor SMTP (host, puerto, credenciales,
+                    remitente) viven en <code>config.toml</code> y se cargan en runtime
+                    desde la UI de Configuración del sistema.
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="email_backend">Backend</label>
+                        <select id="email_backend" name="email_backend.backend"
+                                class="form-select font-monospace">
+                            <option value="django.core.mail.backends.console.EmailBackend">
+                                console (imprime en consola, desarrollo)
+                            </option>
+                            <option value="django.core.mail.backends.smtp.EmailBackend">
+                                smtp (envío real por SMTP)
+                            </option>
+                            <option value="django.core.mail.backends.filebased.EmailBackend">
+                                filebased (guarda en archivos)
+                            </option>
+                        </select>
+                        <div class="form-text">
+                            Recomendado: <code>smtp</code> en producción,
+                            <code>console</code> en desarrollo.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </form>
+</main>
+
+<!-- ============================================================ -->
+<!-- STICKY SAVE BAR                                              -->
+<!-- ============================================================ -->
+<div class="settings-save-bar" id="save-bar" style="display: none;">
+    <div class="settings-save-info">
+        <i class="bi bi-info-circle"></i>
+        <span id="save-info">—</span>
+    </div>
+    <div class="settings-save-actions">
+        <button type="button" class="btn btn-outline-secondary" onclick="reloadConfig()">
+            <i class="bi bi-arrow-counterclockwise"></i> Descartar
+        </button>
+        <button type="button" class="btn btn-primary" onclick="saveConfig()">
+            <i class="bi bi-save"></i> Guardar configuración
+        </button>
+    </div>
+</div>
+
+<!-- Contenedor de toasts -->
+<div class="toast-container position-fixed top-0 end-0 p-3"
+     id="toast-container" style="z-index: 9999; margin-top: 60px;"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>// __INLINE_JS__</script>
+
+</body>
+</html>
