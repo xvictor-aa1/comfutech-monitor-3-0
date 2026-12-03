@@ -1,0 +1,279 @@
+/* ============================================================
+   Launcher — Estilos
+   Basado en el design system de Comfutech Monitor
+   ============================================================ */
+
+/* ---------- Variables (light) ---------- */
+:root,
+[data-bs-theme="light"] {
+    --cf-primary: #0d6efd;
+    --cf-primary-dark: #0a58ca;
+    --cf-primary-light: #e7f1ff;
+    --cf-success: #198754;
+    --cf-warning: #e67e00;
+    --cf-danger: #dc3545;
+    --cf-body-bg: #e6ebf2;
+    --cf-card-bg: #ffffff;
+    --cf-card-border: #c8d0db;
+    --cf-input-bg: #ffffff;
+    --cf-input-border: #aeb9c7;
+    --cf-text: #1a2028;
+    --cf-text-muted: #4a5563;
+    --cf-border: #c8d0db;
+    --cf-hover-bg: #eef2f7;
+    --cf-radius: 8px;
+    --cf-radius-sm: 5px;
+    --cf-radius-lg: 14px;
+    --cf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+    --cf-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    --cf-shadow-lg: 0 6px 24px rgba(0, 0, 0, 0.12);
+
+    --bs-body-bg: #e6ebf2;
+    --bs-body-color: #1a2028;
+    --bs-secondary-bg: #ffffff;
+    --bs-border-color: #c8d0db;
+}
+
+/* ---------- Variables (dark) ---------- */
+[data-bs-theme="dark"] {
+    --cf-primary: #4d9bff;
+    --cf-primary-dark: #3b82f6;
+    --cf-primary-light: #1c2d4a;
+    --cf-success: #4ecb71;
+    --cf-warning: #f5a623;
+    --cf-danger: #f87575;
+    --cf-body-bg: #0a0e14;
+    --cf-card-bg: #141922;
+    --cf-card-border: #2a3341;
+    --cf-input-bg: #0a0e14;
+    --cf-input-border: #3a4555;
+    --cf-text: #e8eef5;
+    --cf-text-muted: #a8b2c0;
+    --cf-border: #2a3341;
+    --cf-hover-bg: #1e252e;
+    --cf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --cf-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    --cf-shadow-lg: 0 6px 24px rgba(0, 0, 0, 0.7);
+
+    --bs-body-bg: #0a0e14;
+    --bs-body-color: #e8eef5;
+    --bs-secondary-bg: #141922;
+    --bs-border-color: #2a3341;
+    --bs-emphasis-color: #ffffff;
+    --bs-secondary-color: #a8b2c0;
+    --bs-heading-color: #e8eef5;
+    --bs-link-color: #4d9bff;
+    color-scheme: dark;
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+
+body {
+    background-color: var(--cf-body-bg);
+    color: var(--cf-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "Helvetica Neue", Arial, sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+code {
+    background-color: var(--cf-hover-bg);
+    padding: 0.1em 0.35em;
+    border-radius: var(--cf-radius-sm);
+    color: var(--cf-text);
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    font-size: 0.85em;
+}
+
+/* ---------- Layout ---------- */
+.launcher-main {
+    width: 100%;
+    max-width: 560px;
+    padding: 1.5rem;
+}
+
+.launcher-card {
+    background: var(--cf-card-bg);
+    border: 1px solid var(--cf-card-border);
+    border-radius: var(--cf-radius-lg);
+    box-shadow: var(--cf-shadow-lg);
+    overflow: hidden;
+}
+
+/* ---------- Header ---------- */
+.launcher-header {
+    text-align: center;
+    padding: 2rem 2rem 1rem;
+    background: linear-gradient(180deg,
+        var(--cf-card-bg) 0%,
+        var(--cf-hover-bg) 100%);
+}
+.launcher-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--cf-primary-light);
+    color: var(--cf-primary);
+    font-size: 2rem;
+    margin-bottom: 1rem;
+}
+.launcher-header h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 0 0 0.25rem;
+    color: var(--cf-text);
+}
+.launcher-header p {
+    color: var(--cf-text-muted);
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+/* ---------- Body ---------- */
+.launcher-body {
+    padding: 1.5rem 2rem 1rem;
+}
+
+.form-label {
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-bottom: 0.4rem;
+    color: var(--cf-text);
+}
+.form-control {
+    border: 1px solid var(--cf-input-border);
+    border-radius: var(--cf-radius-sm);
+    padding: 0.6rem 0.75rem;
+    font-size: 0.9rem;
+    background-color: var(--cf-input-bg);
+    color: var(--cf-text);
+}
+.form-control:focus {
+    background-color: var(--cf-input-bg);
+    color: var(--cf-text);
+    border-color: var(--cf-primary);
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.18);
+}
+.form-control::placeholder {
+    color: var(--cf-text-muted);
+    opacity: 0.55;
+}
+.form-text {
+    font-size: 0.75rem;
+    color: var(--cf-text-muted);
+    margin-top: 0.4rem;
+    line-height: 1.5;
+}
+.input-group .form-control { border-right: none; }
+
+/* ---------- Status panel ---------- */
+.status-panel {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+    margin-top: 1.25rem;
+    background: var(--cf-hover-bg);
+    border: 1px solid var(--cf-border);
+    border-radius: var(--cf-radius);
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+.status-panel.is-ok { border-color: var(--cf-success); }
+.status-panel.is-fail { border-color: var(--cf-danger); }
+
+.status-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--cf-text-muted);
+}
+.status-dot.idle { background: var(--cf-text-muted); }
+.status-dot.checking {
+    background: var(--cf-warning);
+    animation: pulse 1s ease-in-out infinite;
+}
+.status-dot.ok { background: var(--cf-success); }
+.status-dot.fail { background: var(--cf-danger); }
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+.status-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.status-text strong {
+    font-size: 0.85rem;
+    color: var(--cf-text);
+}
+.status-text small {
+    font-size: 0.75rem;
+    color: var(--cf-text-muted);
+    margin-top: 2px;
+    word-break: break-word;
+}
+.status-latency {
+    font-size: 0.72rem;
+    color: var(--cf-text-muted);
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* ---------- Footer ---------- */
+.launcher-footer {
+    padding: 1rem 2rem 1.5rem;
+}
+.btn-primary {
+    background-color: var(--cf-primary);
+    border-color: var(--cf-primary);
+    color: #fff;
+    font-weight: 600;
+}
+.btn-primary:hover:not(:disabled) {
+    background-color: var(--cf-primary-dark);
+    border-color: var(--cf-primary-dark);
+    color: #fff;
+}
+.btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ---------- Version tag ---------- */
+.launcher-version {
+    font-size: 0.72rem;
+    opacity: 0.7;
+}
+
+/* ---------- Alerts override ---------- */
+.alert {
+    border-radius: var(--cf-radius-sm);
+    font-size: 0.82rem;
+}
+.alert-light {
+    background-color: var(--cf-hover-bg);
+    border-color: var(--cf-border);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 575.98px) {
+    .launcher-header { padding: 1.5rem 1.25rem 0.75rem; }
+    .launcher-body { padding: 1.25rem 1.25rem 0.75rem; }
+    .launcher-footer { padding: 0.75rem 1.25rem 1.25rem; }
+}

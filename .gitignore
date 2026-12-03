@@ -2,10 +2,10 @@
 .devcontainer/
 wg1.conf
 26.2.2
+app/__pycache__/
 config.toml
 config.toml.bak
 configurador/__pycache__/
-configurador/management/__pycache__/
 system.toml
 system.toml.bak
 timezone_posix.sql
