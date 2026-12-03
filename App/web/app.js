@@ -130,13 +130,20 @@
         btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Conectando...';
 
         try {
+            // Python valida + guarda, pero NO navega.
             const result = await window.pywebview.api.connect(raw);
+
             if (!result.ok) {
                 showToast('danger', '❌ ' + (result.error || 'Error conectando'));
                 btn.disabled = false;
                 btn.innerHTML = original;
+                return;
             }
-            // Si ok, pywebview navega a Django y este HTML desaparece.
+
+            // Navegación DESDE JS: pywebview ya retornó el resultado
+            // al callback, así que el contexto JS actual ya no se
+            // necesita. `window.location.href` navega limpiamente.
+            window.location.href = result.url;
         } catch (e) {
             showToast('danger', '❌ Error: ' + (e.message || String(e)));
             btn.disabled = false;
@@ -183,14 +190,30 @@
     // INIT
     // ============================================================
     async function init() {
-        // Pre-rellenar con la URL guardada
+        // ------------------------------------------------------------------
+        // Pre-rellenar con la URL guardada.
+        //
+        // ⚠️ RACE EN WINFORMS: con `html=` en create_window, el HTML se
+        // carga ANTES de que `_is_shown` sea True. La primera llamada
+        // `get_saved_url()` puede disparar un callback-return en un
+        // thread donde `_is_shown` aún es False → el callback JS nunca
+        // se ejecuta → el Promise queda colgado para siempre.
+        //
+        // Solución: `Promise.race` con un timeout de 2s. Si
+        // `get_saved_url()` no responde, se cae al fallback (input
+        // vacío) y se continúa normalmente. El usuario puede escribir
+        // la URL manualmente sin problema.
+        // ------------------------------------------------------------------
         try {
-            const resp = await window.pywebview.api.get_saved_url();
-            if (resp && resp.ok && resp.url) {
-                $url().value = resp.url;
+            const saved = await Promise.race([
+                window.pywebview.api.get_saved_url(),
+                new Promise(resolve => setTimeout(() => resolve(null), 2000)),
+            ]);
+            if (saved && saved.ok && saved.url) {
+                $url().value = saved.url;
             }
         } catch (e) {
-            // Sin URL guardada → dejar vacío y que el placeholder guíe
+            console.warn('get_saved_url falló (se ignora):', e);
         }
 
         // Listener: input con debounce

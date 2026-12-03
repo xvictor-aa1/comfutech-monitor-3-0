@@ -195,27 +195,45 @@ class LauncherAPI:
         return {"ok": False, "url": target["url"], "message": msg, "latency_ms": latency}
 
     # ------------------------------------------------------------
-    # CONNECT
+    # CONNECT (sin load_url — la navegación la hace el JS)
     # ------------------------------------------------------------
     def connect(self, raw_url: str) -> dict:
-        """Guarda la URL y navega a Django (re-verifica TCP antes)."""
+        """
+        Valida y guarda la URL. **NO navega** — la navegación la hace
+        el JS con `window.location.href`.
+
+        ¿Por qué? Si llamamos `self._window.load_url()` aquí, la
+        webview navega ANTES de que pywebview pueda retornar el valor
+        al callback JS. Al navegar, el contexto JS del launcher se
+        destruye y pywebview intenta llamar
+        `_returnValuesCallbacks.connect.<id>` en un contexto donde ya
+        no existe → `JavascriptException: connect.<id> is not a function`.
+
+        Delegando la navegación al JS, el flujo es:
+          1. JS llama `connect(url)`.
+          2. Python valida + guarda + retorna `{ok, url}`.
+          3. pywebview llama al callback JS con el resultado.
+          4. JS hace `window.location.href = url` (navegación limpia).
+        """
         check = self.check_connection(raw_url)
         if not check["ok"]:
-            return {"ok": False, "error": check["message"], "url": check["url"]}
+            return {
+                "ok": False,
+                "error": check["message"],
+                "url": check["url"],
+            }
 
         url = check["url"]
         try:
             config.save_url(url)
             self._saved_url = url
         except Exception as e:
-            log.exception("Error guardando URL")
-            return {"ok": False, "error": f"No se pudo guardar: {e}", "url": url}
-
-        try:
-            self._window.load_url(url)
-        except Exception as e:
-            log.exception("Error navegando a %s", url)
-            return {"ok": False, "error": f"No se pudo navegar: {e}", "url": url}
+            log.exception("Error guardando URL en App/config.toml")
+            return {
+                "ok": False,
+                "error": f"No se pudo guardar la configuración: {e}",
+                "url": url,
+            }
 
         return {"ok": True, "url": url}
 
